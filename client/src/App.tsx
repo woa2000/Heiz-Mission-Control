@@ -9,6 +9,7 @@ import HomePage from "@/pages/home";
 import CatalogPage from "@/pages/catalog";
 import PrizeDetailPage from "@/pages/prize-detail";
 import RankingPage from "@/pages/ranking";
+import DashboardPage from "@/pages/dashboard";
 
 function Router() {
   return (
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/catalogo" component={CatalogPage} />
       <Route path="/catalogo/:id" component={PrizeDetailPage} />
       <Route path="/ranking" component={RankingPage} />
+      <Route path="/dashboard" component={DashboardPage} />
       <Route component={NotFound} />
     </Switch>
   );

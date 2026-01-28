@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
 import { User, MOCK_USER } from "@/lib/mockData";
-import { Bell, Menu, User as UserIcon, Home, Trophy, Gift, LogOut } from "lucide-react";
+import { Bell, Menu, User as UserIcon, Home, Trophy, Gift, LogOut, BarChart3 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,6 +66,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </NavLink>
             <NavLink href="/ranking" icon={<Trophy className="w-4 h-4"/>} active={isActive("/ranking")}>
               Ranking
+            </NavLink>
+            <NavLink href="/dashboard" icon={<BarChart3 className="w-4 h-4"/>} active={isActive("/dashboard")}>
+              Dashboard
             </NavLink>
           </nav>
 
