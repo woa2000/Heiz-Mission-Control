@@ -1,0 +1,490 @@
+# PRD: Heinz Mission Control
+
+## Para Prototipagem
+
+**Foco:** Engajamento, Aceleração de Vendas e Gestão de Escassez (Bateu, Levou)  
+**Owner:** FCom (Agência) | **Cliente:** Heinz | **Versão:** 2.0  
+**Data:** Janeiro 2026
+
+---
+
+## 1. Visão & Contexto
+
+Plataforma de incentivo B2B focada na equipe de vendas e parceiros da Heinz. Ambiente gamificado organizado por **Quarters** (Trimestres) onde participantes têm visibilidade clara de metas, progresso e prêmios.
+
+### Diferencial Competitivo: Urgência e Escassez
+
+> **"Bateu, Levou por Ranking"** — O atingimento da meta habilita o resgate, mas o estoque limitado força o participante a acelerar vendas para garantir a recompensa.
+
+---
+
+## 2. Objetivos & KPIs
+
+| Métrica (KPI)            | Meta / Contexto                       | Objetivo Associado                        |
+| ------------------------ | ------------------------------------- | ----------------------------------------- |
+| Taxa de Adesão (Login)   | 100% dos 123 participantes            | Garantir ciência das missões e metas      |
+| Velocidade de Resgate    | Esgotar prêmios em D+5 após liberação | Validar eficácia do gatilho de "Escassez" |
+| Taxa de Abertura (Boost) | > 40% nos e-mails de "Reta Final"     | Engajar participantes próximos da meta    |
+
+---
+
+## 3. Personas & Atores
+
+### 3.1 Participante (Vendedor)
+
+- **Objetivo:** Bater meta e resgatar prêmio antes que acabe
+- **Perguntas-chave:** "Quanto falta?", "Quantos prêmios restam?", "Qual minha posição?"
+- **Acesso:** Todas as telas de participante
+
+### 3.2 Admin Operacional (FCom)
+
+- **Objetivo:** Gerenciar campanha e dados
+- **Responsabilidades:** Upload de metas/resultados, cadastro de prêmios, disparos de e-mail
+- **Acesso:** Backoffice completo
+
+### 3.3 Stakeholder (Heinz)
+
+- **Objetivo:** Acompanhar performance macro
+- **Acesso:** Dashboard gerencial (View-Only)
+- **Restrição:** SEM acesso a dados sensíveis (CPF)
+
+---
+
+## 4. User Flows (Navegação)
+
+### 4.1 Fluxo de Autenticação
+
+```mermaid
+flowchart TD
+    A[Tela de Login] -->|Email/Senha| B{Validar Credenciais}
+    B -->|Inválido| C[Mostrar Erro]
+    C --> A
+    B -->|Válido| D{Verificar Role}
+    D -->|PARTICIPANT| E[Redirecionar Home Gamificada]
+    D -->|STAKEHOLDER_HEINZ| F[Redirecionar Dashboard Heinz]
+    D -->|ADMIN| G[Redirecionar Backoffice]
+```
+
+### 4.2 Fluxo de Resgate (Participante)
+
+```mermaid
+flowchart TD
+    A[Home Gamificada] -->|Clica em Prêmio| B[Catálogo de Prêmios]
+    B -->|Seleciona Prêmio| C[Detalhe do Prêmio]
+    C -->|Meta atingida + Estoque > 0| D[Botão Resgatar Habilitado]
+    C -->|Meta NÃO atingida| E[Botão Bloqueado + Mensagem Meta]
+    C -->|Estoque = 0| F[Botão Bloqueado + Esgotado]
+    D -->|Clica Resgatar| G[Modal de Confirmação]
+    G -->|Confirma| H{Transação Atômica}
+    H -->|Sucesso| I[Tela de Sucesso + Confetti]
+    H -->|Falha Concorrência| J[Erro: Outro usuário resgatou]
+    I --> K[Redireciona para Meus Resgates]
+```
+
+### 4.3 Fluxo de Ranking (Participante)
+
+```mermaid
+flowchart TD
+    A[Home Gamificada] -->|Clica Ranking| B[Tela de Ranking]
+    B --> C[Toggle: Meu Território / Geral]
+    B --> D[Toggle: Quarter Atual / Acumulado Ano]
+    C --> E[Filtrar Lista]
+    D --> E
+    E --> F[Exibir Posição Atual Destacada]
+```
+
+---
+
+## 5. Especificação de Telas
+
+### 5.1 Login Page
+
+| Aspecto         | Especificação                                                            |
+| --------------- | ------------------------------------------------------------------------ |
+| **URL**         | `/login`                                                                 |
+| **Componentes** | Logo Heinz, Input Email, Input Senha, Botão Entrar, Link "Esqueci Senha" |
+| **Estados**     | Default, Loading (spinner no botão), Erro (shake + mensagem vermelha)    |
+
+**Critérios de Aceitação (Gherkin):**
+
+```gherkin
+Cenário: Login com credenciais válidas de Participante
+  Dado que o usuário está na página de login
+  E possui email "vendedor@heinz.com" cadastrado como PARTICIPANT
+  Quando preenche email e senha corretamente
+  E clica em "Entrar"
+  Então deve ser redirecionado para "/home"
+  E deve ver seu nome no header
+
+Cenário: Login com credenciais inválidas
+  Dado que o usuário está na página de login
+  Quando preenche email ou senha incorretos
+  E clica em "Entrar"
+  Então o formulário deve aplicar animação shake
+  E deve exibir mensagem "Email ou senha incorretos"
+  E os campos devem ficar com borda vermelha
+```
+
+---
+
+### 5.2 Home Gamificada (Participante)
+
+| Aspecto    | Especificação                         |
+| ---------- | ------------------------------------- |
+| **URL**    | `/home`                               |
+| **Layout** | Mobile-first, single column com cards |
+
+**Componentes:**
+
+| #   | Componente             | Descrição                                      | Prioridade |
+| --- | ---------------------- | ---------------------------------------------- | ---------- |
+| 1   | **Header**             | Logo + Nome usuário + Sininho notificações     | Essencial  |
+| 2   | **Card Escassez**      | "🔥 Restam apenas X boxes!" com animação pulse | Essencial  |
+| 3   | **Barra de Progresso** | % atingimento meta do quarter (ex: 72%)        | Essencial  |
+| 4   | **Card Missão Ativa**  | Título + descrição breve + CTA "Ver Detalhes"  | Alta       |
+| 5   | **Mini Ranking**       | Top 3 + Sua posição                            | Alta       |
+| 6   | **CTA Catálogo**       | Botão "Ver Prêmios"                            | Essencial  |
+
+**Estados:**
+
+| Estado                        | Comportamento                                       |
+| ----------------------------- | --------------------------------------------------- |
+| **Loading**                   | Skeleton cards para cada componente                 |
+| **Empty (sem quarter ativo)** | Card info "Aguarde a próxima missão"                |
+| **Meta atingida**             | Confetti animation + Badge "🎉 Meta Batida!"        |
+| **Meta não atingida**         | Barra de progresso normal + texto "Faltam X pontos" |
+
+**Critérios de Aceitação (Gherkin):**
+
+```gherkin
+Cenário: Exibir widget de escassez com estoque baixo
+  Dado que existem 5 ou menos prêmios em estoque
+  Quando o usuário acessa a Home
+  Então deve exibir card com animação pulse
+  E o texto deve ser "🔥 Restam apenas 5 Boxes!"
+  E a cor de fundo do card deve ser amarelo (#FFC20E)
+
+Cenário: Atualizar barra de progresso após nova importação
+  Dado que o usuário tinha 60% de atingimento
+  E o admin importou nova planilha com 75%
+  Quando o usuário atualiza a Home
+  Então a barra deve animar de 60% para 75%
+  E o texto deve atualizar para "Faltam X pontos"
+```
+
+---
+
+### 5.3 Catálogo de Prêmios
+
+| Aspecto    | Especificação                                 |
+| ---------- | --------------------------------------------- |
+| **URL**    | `/catalogo`                                   |
+| **Layout** | Grid responsivo (2 colunas mobile, 3 desktop) |
+
+**Componentes por Card de Prêmio:**
+
+| Componente    | Descrição                                        |
+| ------------- | ------------------------------------------------ |
+| Imagem        | Foto do prêmio (aspect ratio 16:9)               |
+| Título        | Nome do prêmio (max 2 linhas)                    |
+| Badge Estoque | "Últimas X unidades!" (se < 10) ou "Esgotado"    |
+| Status Visual | Borda verde = disponível, Borda cinza = esgotado |
+
+**Estados do Card:**
+
+| Estado                         | Visual                                    |
+| ------------------------------ | ----------------------------------------- |
+| Disponível + Meta atingida     | Borda verde, hover scale 1.02             |
+| Disponível + Meta NÃO atingida | Borda cinza clara, ícone cadeado          |
+| Esgotado                       | Grayscale, badge "Esgotado", não clicável |
+
+---
+
+### 5.4 Detalhe do Prêmio + Resgate
+
+| Aspecto    | Especificação                         |
+| ---------- | ------------------------------------- |
+| **URL**    | `/catalogo/:id`                       |
+| **Layout** | Imagem fullwidth top, conteúdo abaixo |
+
+**Componentes:**
+
+| #   | Componente          | Descrição                             |
+| --- | ------------------- | ------------------------------------- |
+| 1   | Imagem Grande       | Foto do prêmio em alta resolução      |
+| 2   | Título              | H1 com nome do prêmio                 |
+| 3   | Descrição           | Texto detalhado do prêmio             |
+| 4   | Badge Estoque       | "Restam X" ou "Último!" ou "Esgotado" |
+| 5   | Botão Resgatar      | Pill shape, full width no mobile      |
+| 6   | Mensagem Condiconal | Feedback contextual                   |
+
+**Estados do Botão Resgatar:**
+
+| Condição                    | Estado Botão                     | Mensagem                       |
+| --------------------------- | -------------------------------- | ------------------------------ |
+| Meta atingida + Estoque > 0 | ✅ Habilitado (vermelho)         | "Clique para garantir o seu!"  |
+| Meta NÃO atingida           | ❌ Desabilitado (cinza)          | "Bata a meta para desbloquear" |
+| Estoque = 0                 | ❌ Desabilitado (cinza)          | "Estoque esgotado"             |
+| Meta atingida + Último item | ⚡ Habilitado (amarelo pulsante) | "ÚLTIMO! Corra!"               |
+
+**Modal de Confirmação:**
+
+```
+┌─────────────────────────────────────┐
+│         CONFIRMAR RESGATE           │
+├─────────────────────────────────────┤
+│  Você está resgatando:              │
+│  [Imagem] Caixa Misteriosa Heinz    │
+│                                     │
+│  ⚠️ Esta ação não pode ser desfeita │
+│                                     │
+│  [Cancelar]     [CONFIRMAR ✓]       │
+└─────────────────────────────────────┘
+```
+
+**Critérios de Aceitação (Gherkin):**
+
+```gherkin
+Cenário: Resgate bem-sucedido
+  Dado que o usuário atingiu 100% da meta
+  E o prêmio "Caixa Misteriosa" tem estoque = 3
+  Quando o usuário clica em "Resgatar"
+  E confirma no modal
+  Então o estoque deve decrementar para 2 (transação atômica)
+  E deve exibir tela de sucesso com confetti
+  E o pedido deve aparecer em "Meus Resgates" com status "Pendente Compra"
+
+Cenário: Falha por concorrência
+  Dado que o usuário A e usuário B clicam "Resgatar" ao mesmo tempo
+  E o estoque é = 1
+  Quando o sistema processa as transações
+  Então apenas 1 usuário deve ter sucesso
+  E o outro deve receber mensagem "Ops! Outro participante foi mais rápido"
+  E o estoque deve ser = 0 (nunca negativo)
+```
+
+---
+
+### 5.5 Ranking
+
+| Aspecto    | Especificação                                 |
+| ---------- | --------------------------------------------- |
+| **URL**    | `/ranking`                                    |
+| **Layout** | Lista ordenada com highlight do usuário atual |
+
+**Componentes:**
+
+| Componente        | Descrição                                       |
+| ----------------- | ----------------------------------------------- |
+| Filtro Escopo     | Toggle "Meu Território" / "Geral"               |
+| Filtro Período    | Toggle "Quarter Atual" / "Acumulado Ano"        |
+| Lista Ranking     | Posição, Avatar, Nome, % Atingimento, Pontos    |
+| Highlight Usuário | Card diferenciado para "Você" com fundo amarelo |
+
+**Regras de Exibição:**
+
+- Top 3: Ícones 🥇🥈🥉
+- Posição do usuário sempre visível (scroll automático)
+- Empate: Ordenar por data do primeiro atingimento
+
+---
+
+### 5.6 Dashboard Gerencial (Stakeholder Heinz)
+
+| Aspecto       | Especificação                 |
+| ------------- | ----------------------------- |
+| **URL**       | `/dashboard`                  |
+| **Acesso**    | Apenas role STAKEHOLDER_HEINZ |
+| **Restrição** | SEM dados sensíveis (CPF)     |
+
+**Componentes:**
+
+| #   | Componente    | Dados Exibidos                                |
+| --- | ------------- | --------------------------------------------- |
+| 1   | KPI Cards     | Total Participantes, % Login, % Meta Atingida |
+| 2   | Gráfico Pizza | Distribuição por status (bateu/não bateu)     |
+| 3   | Gráfico Barra | Performance por território                    |
+| 4   | Tabela Resumo | Território, Qtd Vendedores, % Média, Líder    |
+
+---
+
+### 5.7 Backoffice Admin (FCom)
+
+| Aspecto    | Especificação     |
+| ---------- | ----------------- |
+| **URL**    | `/admin/*`        |
+| **Acesso** | Apenas role ADMIN |
+
+**Telas do Backoffice:**
+
+| Rota             | Função                                  |
+| ---------------- | --------------------------------------- |
+| `/admin/import`  | Upload Excel de metas/resultados        |
+| `/admin/premios` | CRUD de prêmios (foto, título, estoque) |
+| `/admin/pedidos` | Lista de resgates com filtros de status |
+| `/admin/boost`   | Preview e disparo de e-mails            |
+
+**Feature: Preview de Import**
+
+```
+┌─────────────────────────────────────────────────┐
+│  PREVIEW DE IMPORTAÇÃO                          │
+├─────────────────────────────────────────────────┤
+│  📁 arquivo-vendas-q1.xlsx                      │
+│                                                 │
+│  ─────────────────────────────────────          │
+│  | Email        | Meta   | Realizado | Diff   | │
+│  | joao@...     | 100    | 75        | +15    | │
+│  | maria@...    | 120    | 130       | +10    | │
+│  ─────────────────────────────────────          │
+│                                                 │
+│  ⚠️ 2 linhas com erro (serão ignoradas)         │
+│                                                 │
+│  [Cancelar]  [CONFIRMAR IMPORTAÇÃO]             │
+└─────────────────────────────────────────────────┘
+```
+
+---
+
+## 6. Requisitos Funcionais (Resumo)
+
+### 6.1 Acesso e Perfil
+
+| ID         | Requisito                                               | Prioridade |
+| ---------- | ------------------------------------------------------- | ---------- |
+| RF-AUTH-01 | Login simplificado (Email/Senha) para 123 participantes | Essencial  |
+| RF-AUTH-02 | Login Stakeholder → Dashboard Gerencial                 | Essencial  |
+| RF-PERF-01 | Perfil exibe: Cargo, Canal e Território                 | Alta       |
+
+### 6.2 Home e Gamificação
+
+| ID         | Requisito                                           | Prioridade |
+| ---------- | --------------------------------------------------- | ---------- |
+| RF-HOME-01 | Widget de Escassez: "Restam apenas X Boxes!"        | Essencial  |
+| RF-HOME-02 | Status Bar: % de atingimento da meta                | Essencial  |
+| RF-RANK-01 | Ranking com filtros: Território/Geral + Quarter/Ano | Alta       |
+| RF-MIS-01  | CMS para conteúdo de missões                        | Média      |
+
+### 6.3 Catálogo e Resgate
+
+| ID        | Requisito                                                  | Prioridade |
+| --------- | ---------------------------------------------------------- | ---------- |
+| RF-CAT-01 | Catálogo interno com foto, título, descrição, estoque      | Essencial  |
+| RF-RES-01 | Lógica de Trava: Pontos >= Meta E Estoque > 0              | Essencial  |
+| RF-RES-02 | Controle de Concorrência (transação atômica)               | Essencial  |
+| RF-PED-01 | Status de pedido: Pendente → Comprado → Enviado → Entregue | Alta       |
+
+### 6.4 Comunicação
+
+| ID        | Requisito                                           | Prioridade |
+| --------- | --------------------------------------------------- | ---------- |
+| RF-COM-01 | Disparo Boost: Últimos 30 dias com pontos faltantes | Essencial  |
+| RF-COM-02 | Central de Notificações (sininho)                   | Média      |
+| RF-COM-03 | Link WhatsApp (redirecionamento)                    | Baixa      |
+
+### 6.5 Backoffice
+
+| ID        | Requisito                          | Prioridade |
+| --------- | ---------------------------------- | ---------- |
+| RF-ADM-01 | Upload Excel para metas/resultados | Essencial  |
+| RF-ADM-02 | Gestão de estoque de prêmios       | Essencial  |
+| RF-ADM-03 | Relatório "Quem Resgatou O Quê"    | Alta       |
+
+---
+
+## 7. Requisitos Não Funcionais
+
+| Requisito          | Especificação                                 |
+| ------------------ | --------------------------------------------- |
+| **Email**          | Até 11.000 disparos/ano (AWS SES ou SendGrid) |
+| **Responsividade** | Mobile-first, funcional em iOS/Android        |
+| **Segurança**      | Dashboard Heinz sem dados sensíveis (CPF)     |
+| **Concorrência**   | Transações atômicas para resgate              |
+| **Performance**    | Time to Interactive < 3s (LTE)                |
+
+---
+
+## 8. Design System
+
+### 8.1 Paleta de Cores
+
+| Nome               | Hex       | Uso                                  |
+| ------------------ | --------- | ------------------------------------ |
+| **Heinz Red**      | `#DA291C` | CTAs, Headers, Destaques             |
+| **Mustard Yellow** | `#FFC20E` | Badges de Escassez, Alertas, Troféus |
+| **Label Black**    | `#191919` | Texto, Títulos, Rodapé               |
+| **Warm Cream**     | `#F8F5F2` | Background geral                     |
+| **Success Green**  | `#4A773C` | Estados de sucesso                   |
+
+### 8.2 Tipografia
+
+| Elemento | Font    | Weight | Size (Mobile/Desktop) |
+| -------- | ------- | ------ | --------------------- |
+| H1       | Poppins | 700    | 28px / 40px           |
+| H2       | Poppins | 700    | 24px / 32px           |
+| H3       | Poppins | 600    | 20px / 24px           |
+| Body     | Poppins | 400    | 16px / 16px           |
+| Caption  | Poppins | 300    | 14px / 14px           |
+
+### 8.3 Espaçamento (8pt Grid)
+
+| Token      | Valor | Uso                 |
+| ---------- | ----- | ------------------- |
+| `space-xs` | 4px   | Ícones inline       |
+| `space-sm` | 8px   | Padding interno     |
+| `space-md` | 16px  | Gap entre elementos |
+| `space-lg` | 24px  | Seções              |
+| `space-xl` | 32px  | Margens de página   |
+
+### 8.4 Breakpoints
+
+| Nome      | Valor      | Descrição            |
+| --------- | ---------- | -------------------- |
+| `mobile`  | 0-767px    | Layout single column |
+| `tablet`  | 768-1023px | Grid 2 colunas       |
+| `desktop` | 1024px+    | Grid 3+ colunas      |
+
+### 8.5 Componentes UI
+
+| Componente           | Especificação                                                             |
+| -------------------- | ------------------------------------------------------------------------- |
+| **Botão Primário**   | Pill shape (border-radius: 50px), bg: Heinz Red, text: white              |
+| **Botão Secundário** | Outline, border: Heinz Red, text: Heinz Red                               |
+| **Cards**            | bg: white, border-top: 5px Heinz Red, shadow: 0 4px 15px rgba(0,0,0,0.08) |
+| **Input**            | border-radius: 8px, border: 1px #e0e0e0, focus: Heinz Red                 |
+
+### 8.6 Animações
+
+| Trigger         | Animação                           | Duração        |
+| --------------- | ---------------------------------- | -------------- |
+| Page load       | Fade in + slide up                 | 300ms ease-out |
+| Button hover    | Scale 1.02                         | 150ms          |
+| Card hover      | translateY(-4px) + shadow increase | 200ms          |
+| Escassez widget | Pulse (background opacity)         | 2s infinite    |
+| Meta atingida   | Confetti explosion                 | One-shot       |
+| Erro            | Shake horizontal                   | 500ms          |
+
+---
+
+## 9. Roadmap
+
+| Fase  | Foco                | Entregas                                         |
+| ----- | ------------------- | ------------------------------------------------ |
+| **1** | Estrutura de Dados  | BD, Login, Import Excel, Painel Admin            |
+| **2** | Front-end Usuário   | Home, Missões, Ranking                           |
+| **3** | Módulo Prêmios      | Catálogo, Lógica Bateu Levou, Travamento Estoque |
+| **4** | Automação & Go-Live | Disparador Boost, Testes de Carga                |
+
+---
+
+## 10. Riscos & Mitigações
+
+| Risco                               | Mitigação                                               |
+| ----------------------------------- | ------------------------------------------------------- |
+| Usuários batem meta e não há prêmio | Comunicação clara "Quantidade Limitada" para urgência   |
+| Erro na importação Excel            | Preview antes de salvar + Rollback da última importação |
+| E-mails Boost no spam               | Configurar DKIM/SPF + usar ferramenta transacional      |
+
+---
+
+**Documento Confidencial — Uso interno FCom & Heinz**
