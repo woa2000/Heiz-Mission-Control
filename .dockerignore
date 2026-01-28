@@ -1,0 +1,44 @@
+# Dependencies
+node_modules
+npm-debug.log*
+
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Build artifacts (será gerado no container)
+dist
+
+# Documentation
+*.md
+!README.md
+
+# Replit
+.replit
+replit.nix
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test files
+*.test.*
+*.spec.*
+__tests__
+coverage
+
+# Misc
+.dockerignore
+Dockerfile
+docker-compose*.yml

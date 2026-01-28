@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { User, MOCK_USER } from "@/lib/mockData";
+import { useAuth, getNavItemsForRole } from "@/lib/authContext";
 import { Bell, Menu, User as UserIcon, Home, Trophy, Gift, LogOut, BarChart3, Settings } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -14,10 +14,33 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
+// Mapeamento de ícones por nome
+const iconMap: Record<string, React.ReactNode> = {
+  Home: <Home className="w-4 h-4" />,
+  Gift: <Gift className="w-4 h-4" />,
+  Trophy: <Trophy className="w-4 h-4" />,
+  BarChart3: <BarChart3 className="w-4 h-4" />,
+  Settings: <Settings className="w-4 h-4" />,
+};
+
 export function Layout({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const { user, logout } = useAuth();
 
   const isActive = (path: string) => location === path;
+
+  // Obter itens de navegação baseado na role do usuário
+  const navItems = getNavItemsForRole(user?.role || null);
+
+  const handleLogout = () => {
+    logout();
+    setLocation("/login");
+  };
+
+  // Se não há usuário logado, não mostrar o layout (ou redirecionar)
+  if (!user) {
+    return <>{children}</>;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans relative overflow-x-hidden">
@@ -39,14 +62,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </SheetTrigger>
               <SheetContent side="left" className="w-[300px] sm:w-[400px]">
                 <nav className="flex flex-col gap-4 mt-8">
-                  <MobileLink href="/home" active={isActive("/home")}>Home</MobileLink>
-                  <MobileLink href="/catalogo" active={isActive("/catalogo")}>Prêmios</MobileLink>
-                  <MobileLink href="/ranking" active={isActive("/ranking")}>Ranking</MobileLink>
+                  {navItems.map((item) => (
+                    <MobileLink 
+                      key={item.href} 
+                      href={item.href} 
+                      active={isActive(item.href)}
+                    >
+                      {item.label}
+                    </MobileLink>
+                  ))}
                 </nav>
               </SheetContent>
             </Sheet>
             
-            <Link href="/home" className="flex items-center gap-2">
+            <Link href={navItems[0]?.href || "/home"} className="flex items-center gap-2">
               <div className="h-8 w-8 bg-primary rounded-lg flex items-center justify-center transform rotate-3">
                 <span className="text-white font-bold text-xl">H</span>
               </div>
@@ -56,23 +85,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
 
-          {/* Desktop Nav */}
+          {/* Desktop Nav - Dinâmico baseado na role */}
           <nav className="hidden md:flex items-center gap-1 mx-6">
-            <NavLink href="/home" icon={<Home className="w-4 h-4"/>} active={isActive("/home")}>
-              Home
-            </NavLink>
-            <NavLink href="/catalogo" icon={<Gift className="w-4 h-4"/>} active={isActive("/catalogo")}>
-              Prêmios
-            </NavLink>
-            <NavLink href="/ranking" icon={<Trophy className="w-4 h-4"/>} active={isActive("/ranking")}>
-              Ranking
-            </NavLink>
-            <NavLink href="/dashboard" icon={<BarChart3 className="w-4 h-4"/>} active={isActive("/dashboard")}>
-              Dashboard
-            </NavLink>
-            <NavLink href="/admin" icon={<Settings className="w-4 h-4"/>} active={isActive("/admin")}>
-              Backoffice
-            </NavLink>
+            {navItems.map((item) => (
+              <NavLink 
+                key={item.href}
+                href={item.href} 
+                icon={iconMap[item.icon] || <Home className="w-4 h-4" />}
+                active={isActive(item.href)}
+              >
+                {item.label}
+              </NavLink>
+            ))}
           </nav>
 
           <div className="flex items-center gap-2">
@@ -85,18 +109,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full overflow-hidden border-2 border-white shadow-sm hover:ring-2 hover:ring-primary/20 transition-all">
                   <Avatar className="h-full w-full">
-                    <AvatarImage src={MOCK_USER.avatar} alt={MOCK_USER.name} />
-                    <AvatarFallback>RS</AvatarFallback>
+                    <AvatarImage src={user.avatar} alt={user.name} />
+                    <AvatarFallback>{user.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">{MOCK_USER.name}</p>
+                    <p className="text-sm font-medium leading-none">{user.name}</p>
                     <p className="text-xs leading-none text-muted-foreground">
-                      {MOCK_USER.email}
+                      {user.email}
                     </p>
+                    <span className="text-xs text-primary font-medium capitalize">
+                      {user.role === "vendas" && "Vendas"}
+                      {user.role === "gestao" && "Gestão"}
+                      {user.role === "backoffice" && "Backoffice"}
+                    </span>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -105,11 +134,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <span>Perfil</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                    <Link href="/login" className="flex items-center w-full cursor-pointer text-red-600 focus:text-red-600">
-                        <LogOut className="mr-2 h-4 w-4" />
-                        <span>Sair</span>
-                    </Link>
+                <DropdownMenuItem onClick={handleLogout} className="text-red-600 focus:text-red-600 cursor-pointer">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Sair</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import { useAuth } from "@/lib/authContext";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -13,22 +14,24 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { login } = useAuth();
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    // Mock validation
+    // Mock validation com autenticação por role
     setTimeout(() => {
-      if (email === "vendedor@heinz.com" || email === "admin@heinz.com" || email === "") { // Allow empty for quick testing
-        setLocation("/home");
+      const result = login(email);
+      
+      if (result.success) {
+        setLocation(result.redirectPath);
       } else {
         toast({
           variant: "destructive",
           title: "Acesso Negado",
-          description: "E-mail ou senha incorretos. Tente novamente.",
+          description: "E-mail não autorizado. Use um e-mail válido (vendas@heinz.com, gestao@heinz.com, ou backoffice@fcom.com.br).",
         });
-        // Shake animation could be added here
       }
       setIsLoading(false);
     }, 1500);
@@ -87,6 +90,16 @@ export default function LoginPage() {
               />
             </div>
             
+            {/* Helper text para usuários de teste */}
+            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <p className="text-xs text-slate-500 font-medium mb-2">Usuários de teste:</p>
+              <ul className="text-xs text-slate-400 space-y-1">
+                <li>• <code className="text-primary">vendas@heinz.com</code> → Home, Prêmios, Ranking</li>
+                <li>• <code className="text-primary">gestao@heinz.com</code> → Dashboard</li>
+                <li>• <code className="text-primary">backoffice@fcom.com.br</code> → Backoffice</li>
+              </ul>
+            </div>
+            
             <div className="pt-4">
               <Button 
                 type="submit" 
@@ -115,3 +128,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

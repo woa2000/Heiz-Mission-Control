@@ -23,7 +23,7 @@ export function GameProgressBar({ current, target }: ProgressBarProps) {
         Status da Missão
       </div>
 
-      <div className="flex justify-between items-end mb-2 mt-2">
+      <div className="flex justify-between items-end mb-2 mt-2 pr-20">
         <div>
           <span className="text-3xl font-heading font-bold text-primary">{Math.round(percentage)}%</span>
           <span className="text-slate-400 text-sm font-medium ml-2">concluído</span>
